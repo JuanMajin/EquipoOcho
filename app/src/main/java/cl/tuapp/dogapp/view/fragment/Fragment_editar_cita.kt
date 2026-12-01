@@ -1,26 +1,29 @@
 package cl.tuapp.dogapp.view.fragment
 
+import android.content.res.ColorStateList
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.text.method.DigitsKeyListener
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import cl.tuapp.dogapp.R
 import cl.tuapp.dogapp.databinding.FragmentEditarCitaBinding
 import cl.tuapp.dogapp.model.Cita
-import cl.tuapp.dogapp.viewmodel.CitaViewModel
+import cl.tuapp.dogapp.viewmodel.EditarCitaViewModel
 
 class Fragment_editar_cita : Fragment() {
 
     private var _binding: FragmentEditarCitaBinding? = null
     private val binding get() = _binding!!
-    private val citaViewModel: CitaViewModel by viewModels()
+
+    private val viewModel: EditarCitaViewModel by viewModels()
 
     private var citaActual: Cita? = null
     private var datosCargados = false
@@ -44,73 +47,98 @@ class Fragment_editar_cita : Fragment() {
             return
         }
 
+        // Criterio 5: Solo permitir dígitos en teléfono
         binding.etTelefono.keyListener = DigitsKeyListener.getInstance("0123456789")
 
-        citaViewModel.obtenerCita(idCita).observe(viewLifecycleOwner) { cita ->
+        configurarValidacionCampos()
+        configurarObservadores(idCita)
+        configurarEventos()
+    }
+
+    private fun configurarValidacionCampos() {
+        binding.etNombreMascota.addTextChangedListener { validarFormulario() }
+        binding.actvRaza.addTextChangedListener { validarFormulario() }
+        binding.etNombrePropietario.addTextChangedListener { validarFormulario() }
+        binding.etTelefono.addTextChangedListener { validarFormulario() }
+    }
+
+    private fun validarFormulario() {
+        val mascotaOk = !binding.etNombreMascota.text.isNullOrBlank()
+        val razaOk = !binding.actvRaza.text.isNullOrBlank()
+        val propietarioOk = !binding.etNombrePropietario.text.isNullOrBlank()
+        val telefonoOk = !binding.etTelefono.text.isNullOrBlank()
+
+        val habilitar = mascotaOk && razaOk && propietarioOk && telefonoOk
+        binding.btnEditarCita.isEnabled = habilitar
+
+        // Criterio 7: Texto e ícono blancos cuando los 4 campos están llenos
+        val colorContenido = ContextCompat.getColor(
+            requireContext(),
+            if (habilitar) R.color.white else R.color.black
+        )
+        binding.btnEditarCita.setTextColor(colorContenido)
+        binding.btnEditarCita.iconTint = ColorStateList.valueOf(colorContenido)
+    }
+
+    private fun configurarObservadores(idCita: Int) {
+        // Criterio 3: Lista de razas para autocompletar desde 2 letras
+        viewModel.razas.observe(viewLifecycleOwner) { listaRazas ->
+            val adapter = ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_dropdown_item_1line,
+                listaRazas
+            )
+            binding.actvRaza.setAdapter(adapter)
+        }
+
+        // Precargar datos actuales de la cita
+        viewModel.obtenerCita(idCita).observe(viewLifecycleOwner) { cita ->
             if (cita != null && !datosCargados) {
                 citaActual = cita
                 binding.etNombreMascota.setText(cita.nombreMascota)
-                binding.etRaza.setText(cita.raza)
-                binding.etPropietario.setText(cita.nombrePropietario)
+                binding.actvRaza.setText(cita.raza, false)
+                binding.etNombrePropietario.setText(cita.nombrePropietario)
                 binding.etTelefono.setText(cita.telefono)
                 datosCargados = true
                 validarFormulario()
             }
         }
 
-        val observadorCampos = object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+        // Bloquear botón mientras guarda en Room / consulta imagen
+        viewModel.cargando.observe(viewLifecycleOwner) { estaCargando ->
+            if (estaCargando) {
+                binding.btnEditarCita.isEnabled = false
+            } else {
                 validarFormulario()
             }
-            override fun afterTextChanged(s: Editable?) {}
         }
 
-        binding.etNombreMascota.addTextChangedListener(observadorCampos)
-        binding.etRaza.addTextChangedListener(observadorCampos)
-        binding.etPropietario.addTextChangedListener(observadorCampos)
-        binding.etTelefono.addTextChangedListener(observadorCampos)
+        // Criterio 8: Reaccionar cuando el ViewModel confirma la actualización
+        viewModel.citaActualizada.observe(viewLifecycleOwner) { actualizada ->
+            if (actualizada) {
+                Toast.makeText(requireContext(), "Cita actualizada", Toast.LENGTH_SHORT).show()
+                findNavController().popBackStack(R.id.fragment_home, false)
+            }
+        }
+    }
 
+    private fun configurarEventos() {
+        // Criterio 1: Flecha atrás vuelve a Detalle de Cita
         binding.btnBackEditar.setOnClickListener {
             findNavController().popBackStack()
         }
 
+        // Criterio 6: Delegar la edición al ViewModel
         binding.btnEditarCita.setOnClickListener {
             val cita = citaActual ?: return@setOnClickListener
-
-            val nombre = binding.etNombreMascota.text.toString().trim()
-            val raza = binding.etRaza.text.toString().trim()
-            val propietario = binding.etPropietario.text.toString().trim()
-            val telefono = binding.etTelefono.text.toString().trim()
-
-            if (nombre.isBlank() || raza.isBlank() ||
-                propietario.isBlank() || telefono.isBlank()
-            ) {
-                return@setOnClickListener
-            }
-
-            citaViewModel.actualizarCita(
-                cita.copy(
-                    nombreMascota = nombre,
-                    raza = raza,
-                    nombrePropietario = propietario,
-                    telefono = telefono
-                )
+            viewModel.editarCita(
+                citaOriginal = cita,
+                nombreMascota = binding.etNombreMascota.text.toString(),
+                raza = binding.actvRaza.text.toString(),
+                nombrePropietario = binding.etNombrePropietario.text.toString(),
+                telefono = binding.etTelefono.text.toString()
             )
-
-            Toast.makeText(requireContext(), "Cita actualizada", Toast.LENGTH_SHORT).show()
-            findNavController().navigate(R.id.fragment_home)
         }
-    }
-
-    private fun validarFormulario() {
-        val completo =
-            !binding.etNombreMascota.text.isNullOrBlank() &&
-                    !binding.etRaza.text.isNullOrBlank() &&
-                    !binding.etPropietario.text.isNullOrBlank() &&
-                    !binding.etTelefono.text.isNullOrBlank()
-
-        binding.btnEditarCita.isEnabled = completo
     }
 
     override fun onDestroyView() {
