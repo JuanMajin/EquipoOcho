@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    HU 2.0 - Home Administrador de Citas (SCRUM-6)
-    Criterio 2: fondo blanco, header gris oscuro con la esquina inferior izquierda curva,
-                título "Administrador de Citas" a la izquierda y perro + "DogApp" a la derecha.
-    Criterio 3: lista de citas (cada ítem está en item_cita.xml).
-    Criterio 4: botón flotante rosado #F05861 abajo a la derecha.
--->
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
@@ -18,26 +10,26 @@
         android:background="@color/white"
         tools:context=".view.fragment.HomeFragment">
 
-        <!-- Header gris oscuro con curva abajo a la izquierda -->
+        <!-- Header gris oscuro sin paddingEnd para que el perro toque el borde derecho -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/header"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_header_home"
             android:paddingStart="24dp"
-            android:paddingTop="32dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="20dp"
+            android:paddingTop="24dp"
+            android:paddingEnd="0dp"
+            android:paddingBottom="16dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
             <ImageView
                 android:id="@+id/ivPerroHeader"
-                android:layout_width="80dp"
-                android:layout_height="80dp"
+                android:layout_width="wrap_content"
+                android:layout_height="112dp"
                 android:adjustViewBounds="true"
-                android:scaleType="fitCenter"
+                android:scaleType="fitEnd"
                 android:src="@drawable/img_perro"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -46,26 +38,28 @@
                 android:id="@+id/tvDogAppHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="16dp"
                 android:fontFamily="@font/dogapp_font"
-                android:text="@string/app_name"
+                android:text="DogApp"
                 android:textColor="@color/white"
-                android:textSize="18sp"
+                android:textSize="17sp"
                 android:textStyle="bold"
-                app:layout_constraintEnd_toEndOf="@id/ivPerroHeader"
-                app:layout_constraintStart_toStartOf="@id/ivPerroHeader"
+                app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/ivPerroHeader" />
 
-            <!-- Título a la izquierda, centrado verticalmente respecto al bloque del perro -->
             <TextView
                 android:id="@+id/tvTituloHome"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="12dp"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
                 android:text="@string/home_titulo"
                 android:textColor="@color/white"
-                android:textSize="24sp"
+                android:textSize="23sp"
                 android:textStyle="bold"
-                app:layout_constraintBottom_toBottomOf="@id/tvDogAppHeader"
+                app:layout_constraintBottom_toBottomOf="@id/ivPerroHeader"
                 app:layout_constraintEnd_toStartOf="@id/ivPerroHeader"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="@id/ivPerroHeader" />
